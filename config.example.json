@@ -1,0 +1,9 @@
+{
+  "ai": {
+    "enabled": true,
+    "base_url": "https://api.deepseek.com",
+    "api_key": "",
+    "model": "deepseek-chat"
+  },
+  "refresh_seconds": 8
+}

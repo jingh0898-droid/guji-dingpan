@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>股基盯盘 · 实时行情与 AI 分析</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">盯</span>
+    <span class="brand-name">股基盯盘</span>
+  </div>
+
+  <div class="search-wrap">
+    <input id="searchInput" type="text" autocomplete="off"
+           placeholder="搜索股票 / ETF / 基金 / 港美股，如 600519、腾讯、AAPL、110011">
+    <div id="searchDrop" class="search-drop hidden"></div>
+  </div>
+
+  <div id="indexBar" class="index-bar"></div>
+
+  <div class="top-actions">
+    <span id="statusDot" class="status-dot"></span>
+    <span id="statusText" class="status-text">连接中…</span>
+    <button id="btnSetting" class="btn ghost">设置</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- 左侧：股票 / 基金 / 黄金 -->
+  <aside class="side">
+    <div class="side-tabs">
+      <button class="side-tab active" data-side="stock">股票 <em id="cntStock">0</em></button>
+      <button class="side-tab" data-side="fund">基金 <em id="cntFund">0</em></button>
+      <button class="side-tab" data-side="gold">黄金</button>
+    </div>
+    <div id="sideStock" class="side-body">
+      <div class="side-hint">搜索股票 / ETF / 港美股，点行情卡片右上角「+ 自选」加入</div>
+      <ul id="stockList" class="watch-list"></ul>
+      <div class="side-sec">
+        <div class="side-sec-head">
+          <span>近期走势强的股票</span>
+          <div class="mini-tabs" id="hotStockTabs">
+            <button class="mini-tab active" data-m="d5">5日</button>
+            <button class="mini-tab" data-m="d20">20日</button>
+            <button class="mini-tab" data-m="d60">60日</button>
+          </div>
+        </div>
+        <div class="side-note">从成交最活跃的 A 股里挑，只看涨幅，点一下就能看详情</div>
+        <ul id="hotStockList" class="watch-list"></ul>
+      </div>
+    </div>
+    <div id="sideFund" class="side-body hidden">
+      <div class="side-hint">搜索基金代码或名称，点行情卡片右上角「+ 自选」加入</div>
+      <ul id="fundList" class="watch-list"></ul>
+      <div class="side-sec">
+        <div class="side-sec-head">
+          <span>近期表现好的基金</span>
+          <div class="mini-tabs" id="hotFundTabs">
+            <button class="mini-tab active" data-m="1m">近1月</button>
+            <button class="mini-tab" data-m="3m">近3月</button>
+            <button class="mini-tab" data-m="1y">近1年</button>
+          </div>
+        </div>
+        <div class="side-note">全市场开放式基金排行，已剔除成立不满半年的</div>
+        <ul id="hotFundList" class="watch-list"></ul>
+      </div>
+    </div>
+    <div id="sideGold" class="side-body hidden">
+      <div class="side-hint">沪金 / 沪银主力、伦敦金、纽约金银与黄金 ETF，实时刷新</div>
+      <ul id="goldList" class="watch-list"></ul>
+    </div>
+  </aside>
+
+  <!-- 中间：行情 + 图表 + 明细 -->
+  <main class="main">
+    <section class="card quote-card">
+      <div class="quote-head">
+        <div>
+          <div class="quote-name">
+            <span id="qName">--</span>
+            <span id="qCode" class="quote-code">--</span>
+            <span id="qMarket" class="tag">--</span>
+          </div>
+          <div id="qTime" class="quote-time">--</div>
+        </div>
+        <div class="quote-price-box">
+          <div id="qPrice" class="quote-price">--</div>
+          <div id="qChange" class="quote-change">--</div>
+        </div>
+        <button id="btnWatch" class="btn primary">+ 自选</button>
+      </div>
+      <div id="qGrid" class="quote-grid"></div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-tabs" id="chartTabs">
+        <button class="chart-tab active" data-tab="minute">分时</button>
+        <button class="chart-tab" data-tab="day">日K</button>
+        <button class="chart-tab" data-tab="week">周K</button>
+        <button class="chart-tab" data-tab="month">月K</button>
+        <span class="chart-legend" id="chartLegend"></span>
+      </div>
+      <div class="chart-box">
+        <canvas id="chart"></canvas>
+        <div id="tooltip" class="tooltip hidden"></div>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="card" id="cardA">
+        <h3 class="card-title" id="titleA">五档盘口</h3>
+        <div id="bodyA"></div>
+      </section>
+      <section class="card" id="cardB">
+        <h3 class="card-title" id="titleB">资金流向</h3>
+        <div id="bodyB"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 右侧：AI 分析 -->
+  <aside class="ai">
+    <section class="card ai-card">
+      <div class="ai-head">
+        <h3 class="card-title">AI 智能分析</h3>
+        <button id="btnAnalyze" class="btn small">重新分析</button>
+      </div>
+      <div id="aiBody" class="ai-body">
+        <div class="empty">选一个标的，这里会给出量化评分和参考建议</div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<!-- 设置弹窗 -->
+<div id="settingMask" class="mask hidden">
+  <div class="modal">
+    <h3>设置</h3>
+    <div class="form-row">
+      <label>行情刷新间隔（秒）</label>
+      <input id="cfgRefresh" type="number" min="3" max="120" value="8">
+    </div>
+    <div class="form-sep">大模型（可选，用于「深度解读」）</div>
+    <div class="form-row">
+      <label>快速选择</label>
+      <select id="cfgPreset"></select>
+    </div>
+    <div class="form-row">
+      <label>接口地址</label>
+      <input id="cfgBase" type="text" placeholder="https://api.deepseek.com">
+    </div>
+    <div class="form-row">
+      <label>模型名</label>
+      <input id="cfgModel" type="text" placeholder="deepseek-chat">
+    </div>
+    <div class="form-row">
+      <label>API Key</label>
+      <input id="cfgKey" type="password" placeholder="留空则不修改">
+      <div id="cfgKeyHint" class="form-hint"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="cfgCancel" class="btn ghost">取消</button>
+      <button id="cfgSave" class="btn primary">保存</button>
+    </div>
+    <div class="form-note">Key 只保存在你本机的 config.json 里，不会上传到任何第三方。</div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<div id="passGate" class="pass-gate hidden">
+  <div class="pass-card">
+    <div class="pass-title">股基盯盘</div>
+    <div id="passMsg" class="pass-msg">这个页面需要访问口令</div>
+    <input id="passInput" class="pass-input" type="password" placeholder="输入访问口令" autocomplete="off">
+    <button id="passOk" class="pass-btn">进入</button>
+    <div class="pass-tip">口令由站长发放，输一次后会记住</div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
